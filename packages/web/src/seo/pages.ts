@@ -3,6 +3,39 @@ export interface FaqItem {
   answer: string;
 }
 
+export type ExampleMark = "pii" | "token" | "restored";
+
+export interface ExampleSpan {
+  text: string;
+  mark?: ExampleMark;
+}
+
+export interface RoundTripColumn {
+  title: string;
+  lines: ExampleSpan[][];
+}
+
+export interface RichTextSpan {
+  text: string;
+  href?: string;
+  code?: boolean;
+  strong?: boolean;
+}
+
+export interface HomepageRoundTrip {
+  heading: string;
+  intro: string;
+  columns: RoundTripColumn[];
+}
+
+export interface VerifyZeroUploadCallout {
+  id: string;
+  linkLabel: string;
+  heading: string;
+  intro: string;
+  steps: RichTextSpan[][];
+}
+
 export interface SeoPage {
   path: string;
   title: string;
@@ -180,3 +213,102 @@ export const SEO_PAGES: readonly SeoPage[] = [
 export const SEO_PATHS = SEO_PAGES.map((page) => page.path);
 
 export const SITEMAP_PATHS = [...SEO_PATHS, "/app"] as const;
+
+export const HOMEPAGE_ROUNDTRIP: HomepageRoundTrip = {
+  heading: "Before → After → Rehydrated",
+  intro:
+    "A three-line draft stays on this device: raw PII is replaced with stable tokens, then restored locally after the model replies.",
+  columns: [
+    {
+      title: "Before (Raw draft)",
+      lines: [
+        [
+          { text: "Please email Jane Doe at " },
+          { text: "jane@acme.com", mark: "pii" },
+        ],
+        [
+          { text: "Her SSN on file is " },
+          { text: "999-00-1111", mark: "pii" },
+        ],
+        [
+          { text: "Call the desk at " },
+          { text: "555-010-2299", mark: "pii" },
+          { text: " if needed" },
+        ],
+      ],
+    },
+    {
+      title: "After (Sanitized Markdown)",
+      lines: [
+        [
+          { text: "Please email Jane Doe at " },
+          { text: "[EMAIL_1]", mark: "token" },
+        ],
+        [
+          { text: "Her SSN on file is " },
+          { text: "[SSN_1]", mark: "token" },
+        ],
+        [
+          { text: "Call the desk at " },
+          { text: "[PHONE_1]", mark: "token" },
+          { text: " if needed" },
+        ],
+      ],
+    },
+    {
+      title: "Rehydrated (Restored LLM reply)",
+      lines: [
+        [
+          { text: "I drafted a follow-up to " },
+          { text: "jane@acme.com", mark: "restored" },
+          { text: "." },
+        ],
+        [
+          { text: "Keep SSN " },
+          { text: "999-00-1111", mark: "restored" },
+          { text: " off the shared thread." },
+        ],
+        [
+          { text: "Confirm the details by calling " },
+          { text: "555-010-2299", mark: "restored" },
+          { text: "." },
+        ],
+      ],
+    },
+  ],
+};
+
+export const HOMEPAGE_VERIFY_ZERO_UPLOAD: VerifyZeroUploadCallout = {
+  id: "verify-zero-upload",
+  linkLabel: "How to verify zero upload yourself",
+  heading: "How to verify zero upload yourself",
+  intro:
+    "You can confirm the workspace never uploads a file. Parsing, sanitizing, and rehydrating all finish with no outbound requests.",
+  steps: [
+    [
+      { text: "Open " },
+      { text: "/app", href: "/app" },
+      { text: ", open DevTools (" },
+      { text: "F12", code: true },
+      { text: " / " },
+      { text: "Cmd+Option+I", code: true },
+      { text: ") → " },
+      { text: "Network", strong: true },
+      { text: " tab, and clear existing entries." },
+    ],
+    [
+      { text: "Drop a sample PDF, DOCX, or CSV — or flip on " },
+      { text: "Airplane Mode", strong: true },
+      { text: " / disconnect Wi-Fi first." },
+    ],
+    [
+      { text: "Confirm " },
+      { text: "0 network requests", strong: true },
+      { text: " fire while parsing, sanitizing, and rehydrating complete (enforced by " },
+      { text: "/app", href: "/app" },
+      { text: "'s " },
+      { text: "connect-src 'none'", code: true },
+      { text: " CSP header)." },
+    ],
+  ],
+};

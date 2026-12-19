@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { APP_CSP_HEADER, injectAppMetaCsp } from "./src/lib/csp.js";
 import {
   buildServiceWorkerSource,
@@ -13,6 +13,7 @@ import {
   renderAllSeoPages,
   renderRobotsTxt,
   renderSitemapXml,
+  resolveSiteUrl,
 } from "./src/seo/render.js";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -31,17 +32,17 @@ function walk(dir: string): string[] {
   return entries;
 }
 
-function writeSeoArtifacts(targetDir: string): void {
+function writeSeoArtifacts(targetDir: string, siteUrl: string | undefined): void {
   for (const page of renderAllSeoPages()) {
     const fullPath = path.join(targetDir, page.filePath);
     mkdirSync(path.dirname(fullPath), { recursive: true });
     writeFileSync(fullPath, page.html);
   }
-  writeFileSync(path.join(targetDir, "robots.txt"), renderRobotsTxt());
-  writeFileSync(path.join(targetDir, "sitemap.xml"), renderSitemapXml());
+  writeFileSync(path.join(targetDir, "robots.txt"), renderRobotsTxt(siteUrl));
+  writeFileSync(path.join(targetDir, "sitemap.xml"), renderSitemapXml(siteUrl));
 }
 
-function seoAndOfflinePlugin(): Plugin {
+function seoAndOfflinePlugin(siteUrl: string | undefined): Plugin {
   return {
     name: "pii-sanitizer-seo-offline",
     configureServer(server) {
@@ -93,7 +94,7 @@ function seoAndOfflinePlugin(): Plugin {
       },
     },
     closeBundle() {
-      writeSeoArtifacts(distDir);
+      writeSeoArtifacts(distDir, siteUrl);
       const relativeFiles = walk(distDir).map((file) => path.relative(distDir, file));
       const swSource = buildServiceWorkerSource(collectPrecacheUrls(relativeFiles));
       writeFileSync(path.join(distDir, "sw.js"), swSource);
@@ -101,24 +102,32 @@ function seoAndOfflinePlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), seoAndOfflinePlugin()],
-  appType: "mpa",
-  resolve: {
-    alias: {
-      "@pii-sanitizer/core": path.resolve(rootDir, "../core/src/index.ts"),
-    },
-  },
-  worker: {
-    format: "es",
-  },
-  build: {
-    sourcemap: false,
-    assetsInlineLimit: 0,
-    rollupOptions: {
-      input: {
-        app: path.resolve(rootDir, "app/index.html"),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, rootDir, "");
+  const siteUrl = resolveSiteUrl({
+    SITE_URL: process.env.SITE_URL ?? env.SITE_URL,
+    VITE_SITE_URL: process.env.VITE_SITE_URL ?? env.VITE_SITE_URL,
+  });
+
+  return {
+    plugins: [react(), seoAndOfflinePlugin(siteUrl)],
+    appType: "mpa",
+    resolve: {
+      alias: {
+        "@pii-sanitizer/core": path.resolve(rootDir, "../core/src/index.ts"),
       },
     },
-  },
+    worker: {
+      format: "es",
+    },
+    build: {
+      sourcemap: false,
+      assetsInlineLimit: 0,
+      rollupOptions: {
+        input: {
+          app: path.resolve(rootDir, "app/index.html"),
+        },
+      },
+    },
+  };
 });
