@@ -17,8 +17,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Typecheck
-        run: npm run typecheck
+        run: npx tsc --noEmit
       - name: Test
-        run: npm test
+        run: npx vitest run
       - name: Production web build
         run: npm run build

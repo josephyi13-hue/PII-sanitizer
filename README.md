@@ -1,6 +1,6 @@
 # PII-sanitizer
 
-100% client-side, zero-upload PII sanitizer. `packages/core` converts documents into pseudonymized LLM-ready Markdown and rehydrates tokens locally. `packages/web` is the browser workspace: parsing and sanitization run in a dedicated Web Worker.
+100% client-side, zero-upload PII sanitizer. `packages/core` converts documents into pseudonymized LLM-ready Markdown and rehydrates tokens locally. `packages/web` ships the `/app` workspace plus pre-rendered landing pages.
 
 ## `packages/core`
 
@@ -8,12 +8,15 @@ Milestone 1 parsers (`pdf`, `docx`, `csv`) and Milestone 2 sanitizer/rehydrator.
 
 ## `packages/web`
 
-Milestone 3 workspace. Drop or paste `.pdf`, `.docx`, `.csv`, `.txt`, or `.md`, toggle entity chips, maintain a custom deny-list, copy sanitized Markdown, and rehydrate LLM output against the in-memory vault. Session data is never written to `localStorage`, `sessionStorage`, or `IndexedDB`.
+Milestone 3 workspace and Milestone 4 CSP / SEO surface.
+
+- `/app` is the Web Worker sanitizer. It is served with a zero-egress CSP (`connect-src 'none'`), a local precache Service Worker, and an Airplane Mode / Verify Zero-Egress panel.
+- `/`, `/sanitize-pdf-for-chatgpt`, and `/redact-csv-docx-for-ai` are static HTML landing pages with unique metadata, JSON-LD, `robots.txt`, and `sitemap.xml`.
 
 ```bash
 npm install
-npm test
-npm run typecheck
+npx tsc --noEmit
+npx vitest run
 npm run build
 npm run dev
 ```
