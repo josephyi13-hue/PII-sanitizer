@@ -50,5 +50,6 @@ export function parseCsvToMarkdown(
   return {
     markdown: formatMarkdownTable(headers, rows),
     rowCount: rows.length,
+    headers,
   };
 }

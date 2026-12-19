@@ -11,7 +11,7 @@ declare module "mammoth" {
 
   export interface MammothInput {
     arrayBuffer?: ArrayBuffer;
-    buffer?: ArrayBuffer | Uint8Array;
+    buffer?: ArrayBuffer | Uint8Array | Buffer;
   }
 
   export function convertToHtml(
@@ -28,4 +28,8 @@ declare module "mammoth" {
 
 declare module "pdfjs-dist/legacy/build/pdf.mjs" {
   export * from "pdfjs-dist";
+}
+
+declare module "pdfjs-dist/legacy/build/pdf.worker.mjs" {
+  export const WorkerMessageHandler: unknown;
 }

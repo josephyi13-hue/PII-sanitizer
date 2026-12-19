@@ -1,6 +1,22 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { PdfParseResult } from "../types.js";
 
+let pdfWorkerModule: Promise<void> | undefined;
+
+async function ensurePdfJsMainThreadHandler(): Promise<void> {
+  const scope = globalThis as typeof globalThis & {
+    pdfjsWorker?: { WorkerMessageHandler?: unknown };
+  };
+  if (scope.pdfjsWorker?.WorkerMessageHandler) {
+    return;
+  }
+
+  pdfWorkerModule ??= import("pdfjs-dist/legacy/build/pdf.worker.mjs").then((workerModule) => {
+    scope.pdfjsWorker = workerModule;
+  });
+  await pdfWorkerModule;
+}
+
 interface PdfTextItem {
   str: string;
   transform: Array<number>;
@@ -39,6 +55,14 @@ function copyBuffer(buffer: ArrayBuffer): Uint8Array {
   const copy = new Uint8Array(source.byteLength);
   copy.set(source);
   return copy;
+}
+
+function wipeTypedArray(view: Uint8Array): void {
+  try {
+    view.fill(0);
+  } catch {
+    // pdfjs may detach the temporary copy after transferring it internally.
+  }
 }
 
 function collectPositionedText(items: PdfTextContentItem[]): PositionedText[] {
@@ -161,35 +185,41 @@ function countNonWhitespace(text: string): number {
 /**
  * Extract text from a PDF ArrayBuffer and convert it to Markdown-like plain text.
  * Text items are grouped by Y-coordinate into lines and paragraphs.
+ * Per-page and document resources are released before the temporary byte copy is wiped.
  */
 export async function parsePdfToMarkdown(buffer: ArrayBuffer): Promise<PdfParseResult> {
+  await ensurePdfJsMainThreadHandler();
+  const data = copyBuffer(buffer);
   const loadingTask = getDocument({
-    data: copyBuffer(buffer),
+    data,
     verbosity: 0,
     isEvalSupported: false,
     useSystemFonts: true,
     disableFontFace: true,
     useWorkerFetch: false,
-    // pdfjs-dist supports main-thread parsing; keep extraction local and worker-free.
-    ...({ disableWorker: true } as Record<string, unknown>),
   });
 
+  let pdf: Awaited<typeof loadingTask.promise> | undefined;
+
   try {
-    const pdf = await loadingTask.promise;
+    pdf = await loadingTask.promise;
     const pageCount = pdf.numPages;
     const pageMarkdown: string[] = [];
     let nonWhitespaceCount = 0;
 
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber);
-      const textContent = await page.getTextContent();
-      const lines = groupItemsIntoLines(collectPositionedText(textContent.items));
-      const markdown = linesToMarkdown(lines);
-      nonWhitespaceCount += countNonWhitespace(markdown);
-      if (markdown.length > 0) {
-        pageMarkdown.push(markdown);
+      try {
+        const textContent = await page.getTextContent();
+        const lines = groupItemsIntoLines(collectPositionedText(textContent.items));
+        const markdown = linesToMarkdown(lines);
+        nonWhitespaceCount += countNonWhitespace(markdown);
+        if (markdown.length > 0) {
+          pageMarkdown.push(markdown);
+        }
+      } finally {
+        page.cleanup();
       }
-      page.cleanup();
     }
 
     if (nonWhitespaceCount === 0) {
@@ -206,6 +236,16 @@ export async function parsePdfToMarkdown(buffer: ArrayBuffer): Promise<PdfParseR
       isScannedWarning: false,
     };
   } finally {
-    await loadingTask.destroy();
+    try {
+      if (pdf) {
+        await pdf.destroy();
+      }
+    } finally {
+      try {
+        await loadingTask.destroy();
+      } finally {
+        wipeTypedArray(data);
+      }
+    }
   }
 }
