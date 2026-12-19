@@ -29,7 +29,8 @@ describe("zero-persistence and zero-network discipline", () => {
     for (const file of files) {
       const contents = readFileSync(file, "utf8")
         .replaceAll("https://schema.org", "schema.org")
-        .replaceAll("http://www.sitemaps.org/schemas/sitemap/0.9", "sitemap-schema");
+        .replaceAll("http://www.sitemaps.org/schemas/sitemap/0.9", "sitemap-schema")
+        .replaceAll("https://pii-sanitizer-one.vercel.app", "pii-sanitizer-one.vercel.app");
       expect(contents, file).not.toMatch(/\blocalStorage\b/);
       expect(contents, file).not.toMatch(/\bsessionStorage\b/);
       expect(contents, file).not.toMatch(/\bindexedDB\b/);

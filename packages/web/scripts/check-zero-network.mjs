@@ -29,6 +29,8 @@ const FORBIDDEN_BUNDLE_ASSETS = [
 const FETCH_ALLOWLIST = new Set([path.join(srcDir, "lib", "zeroEgress.ts")]);
 const SCHEMA_ORG_ALLOWLIST = /https:\/\/schema\.org/g;
 const SITEMAP_XMLNS_ALLOWLIST = /http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9/g;
+const DEFAULT_SITE_URL_ALLOWLIST = /https:\/\/pii-sanitizer-one\.vercel\.app/g;
+const CANONICAL_LINK_ALLOWLIST = /<link rel="canonical" href="https?:\/\/[^"]+" \/>/g;
 
 function walk(dir) {
   const entries = [];
@@ -51,7 +53,8 @@ function fail(message) {
 function sourceForScan(file, contents) {
   return contents
     .replaceAll(SCHEMA_ORG_ALLOWLIST, "schema.org")
-    .replaceAll(SITEMAP_XMLNS_ALLOWLIST, "sitemap-schema");
+    .replaceAll(SITEMAP_XMLNS_ALLOWLIST, "sitemap-schema")
+    .replaceAll(DEFAULT_SITE_URL_ALLOWLIST, "pii-sanitizer-one.vercel.app");
 }
 
 for (const file of walk(srcDir)) {
@@ -89,7 +92,7 @@ if (distFiles.length === 0) {
 }
 
 for (const file of distFiles) {
-  const contents = readFileSync(file, "utf8");
+  const contents = readFileSync(file, "utf8").replaceAll(CANONICAL_LINK_ALLOWLIST, "");
   for (const pattern of FORBIDDEN_BUNDLE_ASSETS) {
     if (pattern.test(contents)) {
       fail(`External asset URL found in ${path.relative(rootDir, file)}: ${pattern}`);
@@ -116,6 +119,9 @@ for (const required of [
   "index.html",
   path.join("sanitize-pdf-for-chatgpt", "index.html"),
   path.join("redact-csv-docx-for-ai", "index.html"),
+  path.join("guides", "redaction-vs-pseudonymization", "index.html"),
+  path.join("guides", "sanitize-pdf-for-chatgpt", "index.html"),
+  path.join("guides", "anonymize-csv-for-claude", "index.html"),
   "robots.txt",
   "sitemap.xml",
   "sw.js",

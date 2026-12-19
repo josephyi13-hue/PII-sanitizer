@@ -1,12 +1,19 @@
 import {
+  FOOTER_NAV_LINKS,
+  GUIDE_NAV_LINKS,
   HOMEPAGE_ROUNDTRIP,
   HOMEPAGE_VERIFY_ZERO_UPLOAD,
+  PRIMARY_NAV_LINKS,
   SEO_PAGES,
   SITEMAP_PATHS,
   type ExampleSpan,
   type RichTextSpan,
+  type SeoNavLink,
   type SeoPage,
+  type SeoSection,
 } from "./pages.js";
+
+export const DEFAULT_SITE_URL = "https://pii-sanitizer-one.vercel.app";
 
 export function escapeHtml(value: string): string {
   return value
@@ -27,24 +34,20 @@ function escapeXml(value: string): string {
 
 export function resolveSiteUrl(
   env: Record<string, string | undefined> = process.env,
-): string | undefined {
-  const raw = env.SITE_URL ?? env.VITE_SITE_URL;
-  if (!raw) {
-    return undefined;
-  }
-
+): string {
+  const raw = env.SITE_URL ?? env.VITE_SITE_URL ?? DEFAULT_SITE_URL;
   const trimmed = raw.trim().replace(/\/+$/, "");
-  return trimmed.length > 0 ? trimmed : undefined;
+  return trimmed.length > 0 ? trimmed : DEFAULT_SITE_URL;
 }
 
-function absoluteUrl(path: string, siteUrl: string | undefined): string {
-  if (!siteUrl) {
-    return path;
-  }
+export function absoluteUrl(path: string, siteUrl: string = resolveSiteUrl()): string {
   return path === "/" ? `${siteUrl}/` : `${siteUrl}${path}`;
 }
 
-export function softwareApplicationJsonLd(page: SeoPage): Record<string, unknown> {
+export function softwareApplicationJsonLd(
+  page: SeoPage,
+  siteUrl: string = resolveSiteUrl(),
+): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -57,7 +60,7 @@ export function softwareApplicationJsonLd(page: SeoPage): Record<string, unknown
       priceCurrency: "USD",
     },
     description: page.description,
-    url: page.canonicalPath,
+    url: absoluteUrl(page.canonicalPath, siteUrl),
     featureList: [
       "100% client-side PII sanitization",
       "Zero upload",
@@ -82,18 +85,11 @@ export function faqPageJsonLd(page: SeoPage): Record<string, unknown> {
   };
 }
 
-function jsonLd(page: SeoPage): string {
-  return `${JSON.stringify(softwareApplicationJsonLd(page))}\n    </script>\n    <script type="application/ld+json">\n${JSON.stringify(faqPageJsonLd(page))}`;
+function jsonLd(page: SeoPage, siteUrl: string): string {
+  return `${JSON.stringify(softwareApplicationJsonLd(page, siteUrl))}\n    </script>\n    <script type="application/ld+json">\n${JSON.stringify(faqPageJsonLd(page))}`;
 }
 
-function navLinks(currentPath: string): string {
-  const links = [
-    { href: "/", label: "Home" },
-    { href: "/sanitize-pdf-for-chatgpt", label: "Sanitize PDFs" },
-    { href: "/redact-csv-docx-for-ai", label: "Redact CSV & DOCX" },
-    { href: "/app", label: "Workspace" },
-  ];
-
+function navMarkup(links: readonly SeoNavLink[], currentPath: string): string {
   return links
     .map((link) => {
       const current = link.href === currentPath ? ' aria-current="page"' : "";
@@ -170,10 +166,28 @@ ${steps}
       </section>`;
 }
 
+function renderHomepageGuides(): string {
+  const items = GUIDE_NAV_LINKS.map(
+    (link) => `          <li><a href="${link.href}">${escapeHtml(link.label)}</a></li>`,
+  ).join("\n");
+
+  return `      <section class="guide-cluster" aria-labelledby="guide-cluster-heading">
+        <h2 id="guide-cluster-heading">High-intent guides</h2>
+        <p>Compare redaction with pseudonymization, then follow the PDF and CSV workflows for ChatGPT and Claude.</p>
+        <ul class="guide-links">
+${items}
+        </ul>
+      </section>`;
+}
+
 function renderHeroActions(page: SeoPage): string {
-  const cta = `<a class="cta" href="/app">${escapeHtml(page.ctaLabel)}</a>`;
+  const cta = `<a class="cta" href="${escapeHtml(page.ctaHref)}">${escapeHtml(page.ctaLabel)}</a>`;
+  const homeLink = page.homeLinkLabel
+    ? `\n          <a class="home-link" href="/">${escapeHtml(page.homeLinkLabel)}</a>`
+    : "";
+
   if (page.path !== "/") {
-    return `        <p>${cta}</p>`;
+    return `        <p class="hero-actions">${cta}${homeLink}</p>`;
   }
 
   return `        <p class="hero-actions">${cta}
@@ -181,18 +195,113 @@ function renderHeroActions(page: SeoPage): string {
         </p>`;
 }
 
-export function renderSeoPage(page: SeoPage): string {
-  const sections = page.sections
-    .map((section) => {
-      const paragraphs = section.body
-        .map((paragraph) => `        <p>${escapeHtml(paragraph)}</p>`)
-        .join("\n");
-      return `      <section>
-        <h2>${escapeHtml(section.heading)}</h2>
-${paragraphs}
-      </section>`;
-    })
+function renderQuickVerdict(page: SeoPage): string {
+  if (!page.quickVerdict) {
+    return "";
+  }
+
+  return `      <section class="quick-verdict">
+        <h2>Quick Verdict</h2>
+        <p class="answer-first">${escapeHtml(page.quickVerdict)}</p>
+      </section>
+`;
+}
+
+function renderComparison(page: SeoPage): string {
+  if (!page.comparison) {
+    return "";
+  }
+
+  const rows = page.comparison.rows
+    .map(
+      (row) => `            <tr>
+              <th scope="row">${escapeHtml(row.criterion)}</th>
+              <td>${escapeHtml(row.redaction)}</td>
+              <td>${escapeHtml(row.pseudonymization)}</td>
+            </tr>`,
+    )
     .join("\n");
+
+  return `      <section>
+        <h2>${escapeHtml(page.comparison.heading)}</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>${escapeHtml(page.comparison.caption)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">${escapeHtml(page.comparison.criterionLabel)}</th>
+                <th scope="col">${escapeHtml(page.comparison.redactionLabel)}</th>
+                <th scope="col">${escapeHtml(page.comparison.pseudonymizationLabel)}</th>
+              </tr>
+            </thead>
+            <tbody>
+${rows}
+            </tbody>
+          </table>
+        </div>
+      </section>
+`;
+}
+
+function renderDecisionGuide(page: SeoPage): string {
+  if (!page.decisionGuide) {
+    return "";
+  }
+
+  const items = page.decisionGuide.items
+    .map(
+      (item) => `          <article>
+            <h3>${escapeHtml(item.heading)}</h3>
+            <p>${escapeHtml(item.body)}</p>
+          </article>`,
+    )
+    .join("\n");
+
+  return `      <section>
+        <h2>${escapeHtml(page.decisionGuide.heading)}</h2>
+        <p>${escapeHtml(page.decisionGuide.intro)}</p>
+        <div class="decision-guide">
+${items}
+        </div>
+      </section>
+`;
+}
+
+function renderSection(section: SeoSection): string {
+  const summary = section.summary
+    ? `        <p class="answer-first">${escapeHtml(section.summary)}</p>\n`
+    : "";
+  const paragraphs = section.body
+    .map((paragraph) => `        <p>${escapeHtml(paragraph)}</p>`)
+    .join("\n");
+  return `      <section>
+        <h2>${escapeHtml(section.heading)}</h2>
+${summary}${paragraphs}
+      </section>`;
+}
+
+function renderRelatedGuides(page: SeoPage): string {
+  if (!page.path.startsWith("/guides/")) {
+    return "";
+  }
+
+  const items = GUIDE_NAV_LINKS.filter((link) => link.href !== page.path)
+    .map((link) => `          <li><a href="${link.href}">${escapeHtml(link.label)}</a></li>`)
+    .join("\n");
+
+  return `      <section class="guide-cluster" aria-labelledby="related-guides-heading">
+        <h2 id="related-guides-heading">Related guides</h2>
+        <p>Continue with another workflow, or return to the <a href="/">homepage</a>.</p>
+        <ul class="guide-links">
+${items}
+        </ul>
+      </section>
+`;
+}
+
+export function renderSeoPage(page: SeoPage, siteUrl: string = resolveSiteUrl()): string {
+  const canonical = absoluteUrl(page.canonicalPath, siteUrl);
+  const sections = page.sections.map((section) => renderSection(section)).join("\n");
 
   const faqs = page.faqs
     .map(
@@ -205,7 +314,7 @@ ${paragraphs}
 
   const homepageLead =
     page.path === "/"
-      ? `${renderHomepageRoundTrip()}\n${renderVerifyZeroUpload()}\n`
+      ? `${renderHomepageRoundTrip()}\n${renderVerifyZeroUpload()}\n${renderHomepageGuides()}\n`
       : "";
 
   return `<!doctype html>
@@ -215,18 +324,18 @@ ${paragraphs}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(page.title)}</title>
     <meta name="description" content="${escapeHtml(page.description)}" />
-    <link rel="canonical" href="${escapeHtml(page.canonicalPath)}" />
+    <link rel="canonical" href="${escapeHtml(canonical)}" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${escapeHtml(page.ogTitle)}" />
     <meta property="og:description" content="${escapeHtml(page.ogDescription)}" />
-    <meta property="og:url" content="${escapeHtml(page.canonicalPath)}" />
+    <meta property="og:url" content="${escapeHtml(canonical)}" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="${escapeHtml(page.ogTitle)}" />
     <meta name="twitter:description" content="${escapeHtml(page.ogDescription)}" />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/seo.css" />
     <script type="application/ld+json">
-${jsonLd(page)}
+${jsonLd(page, siteUrl)}
     </script>
   </head>
   <body>
@@ -234,21 +343,27 @@ ${jsonLd(page)}
       <header class="hero">
         <p class="eyebrow">${escapeHtml(page.eyebrow)}</p>
         <nav class="nav" aria-label="Primary">
-        ${navLinks(page.path)}
+        ${navMarkup(PRIMARY_NAV_LINKS, page.path)}
+        </nav>
+        <nav class="nav nav-guides" aria-label="Guides">
+        ${navMarkup(GUIDE_NAV_LINKS, page.path)}
         </nav>
         <h1>${escapeHtml(page.heading)}</h1>
         <p class="lede">${escapeHtml(page.lede)}</p>
 ${renderHeroActions(page)}
       </header>
-${homepageLead}${sections}
+${homepageLead}${renderQuickVerdict(page)}${renderComparison(page)}${renderDecisionGuide(page)}${sections}
       <section>
         <h2>Frequently asked questions</h2>
         <div class="faq">
 ${faqs}
         </div>
       </section>
-      <footer>
+${renderRelatedGuides(page)}      <footer>
         <p>Documents stay in this browser. Open the <a href="/app">local workspace</a> to sanitize a file or pasted text.</p>
+        <nav class="footer-nav" aria-label="Site">
+        ${navMarkup(FOOTER_NAV_LINKS, page.path)}
+        </nav>
       </footer>
     </div>
   </body>
@@ -256,23 +371,24 @@ ${faqs}
 `;
 }
 
-export function renderAllSeoPages(): Array<{ path: string; html: string; filePath: string }> {
+export function renderAllSeoPages(
+  siteUrl: string = resolveSiteUrl(),
+): Array<{ path: string; html: string; filePath: string }> {
   return SEO_PAGES.map((page) => ({
     path: page.path,
-    html: renderSeoPage(page),
+    html: renderSeoPage(page, siteUrl),
     filePath: page.path === "/" ? "index.html" : `${page.path.slice(1)}/index.html`,
   }));
 }
 
-export function renderRobotsTxt(siteUrl: string | undefined = resolveSiteUrl()): string {
-  const sitemap = siteUrl ? `${siteUrl}/sitemap.xml` : "/sitemap.xml";
+export function renderRobotsTxt(siteUrl: string = resolveSiteUrl()): string {
   return `User-agent: *
 Allow: /
-Sitemap: ${sitemap}
+Sitemap: ${siteUrl}/sitemap.xml
 `;
 }
 
-export function renderSitemapXml(siteUrl: string | undefined = resolveSiteUrl()): string {
+export function renderSitemapXml(siteUrl: string = resolveSiteUrl()): string {
   const urls = SITEMAP_PATHS.map(
     (path) => `  <url>\n    <loc>${escapeXml(absoluteUrl(path, siteUrl))}</loc>\n  </url>`,
   ).join("\n");

@@ -11,7 +11,7 @@ Milestone 1 parsers (`pdf`, `docx`, `csv`) and Milestone 2 sanitizer/rehydrator.
 Milestone 3 workspace and Milestone 4 CSP / SEO surface.
 
 - `/app` is the Web Worker sanitizer. It is served with a zero-egress CSP (`connect-src 'none'`), a local precache Service Worker, and an Airplane Mode / Verify Zero-Egress panel.
-- `/`, `/sanitize-pdf-for-chatgpt`, and `/redact-csv-docx-for-ai` are static HTML landing pages with unique metadata, JSON-LD, `robots.txt`, and `sitemap.xml`.
+- `/`, `/sanitize-pdf-for-chatgpt`, `/redact-csv-docx-for-ai`, and `/guides/*` are static HTML pages with unique metadata, absolute canonical URLs, JSON-LD, `robots.txt`, and `sitemap.xml`. Set `SITE_URL` or `VITE_SITE_URL` to override the default `https://pii-sanitizer-one.vercel.app` base.
 
 ```bash
 npm install
