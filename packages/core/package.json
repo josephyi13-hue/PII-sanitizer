@@ -1,0 +1,39 @@
+{
+  "name": "@pii-sanitizer/core",
+  "version": "0.1.0",
+  "description": "100% client-side, zero-upload PII sanitizer that converts documents into pseudonymized LLM-ready Markdown with local rehydration.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "mammoth": "^1.9.1",
+    "papaparse": "^5.5.3",
+    "pdfjs-dist": "^4.10.38",
+    "turndown": "^7.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/papaparse": "^5.3.16",
+    "@types/turndown": "^5.0.5",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

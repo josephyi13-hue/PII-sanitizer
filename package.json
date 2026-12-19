@@ -1,0 +1,13 @@
+{
+  "name": "pii-sanitizer",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspace=@pii-sanitizer/core",
+    "test": "npm run test --workspace=@pii-sanitizer/core",
+    "build": "npm run build --workspace=@pii-sanitizer/core"
+  }
+}
