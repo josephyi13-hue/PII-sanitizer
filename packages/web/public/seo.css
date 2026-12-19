@@ -29,6 +29,10 @@ body {
   min-height: 100%;
 }
 
+html {
+  scroll-padding-top: 88px;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -128,6 +132,19 @@ a {
   gap: 28px;
 }
 
+.site > *,
+.page-hero,
+section,
+.table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#faq,
+#verify-zero-upload {
+  scroll-margin-top: 88px;
+}
+
 .hero-split {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -173,7 +190,8 @@ h3 {
 }
 
 h1 {
-  font-size: clamp(2rem, 4vw, 3.15rem);
+  font-size: clamp(2rem, 4vw, 3.05rem);
+  text-wrap: balance;
 }
 
 .lede,
@@ -208,9 +226,8 @@ li {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
+  display: grid;
+  gap: 8px;
 }
 
 .hero-meta li {
@@ -537,15 +554,42 @@ th {
     grid-template-columns: 1fr;
   }
 
+  html {
+    scroll-padding-top: 112px;
+  }
+
+  #faq,
+  #verify-zero-upload {
+    scroll-margin-top: 112px;
+  }
+
   .site-header-inner {
-    flex-wrap: wrap;
-    padding: 12px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 10px 0 12px;
+  }
+
+  .brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .header-cta {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    padding: 8px 12px;
+    font-size: 0.9rem;
   }
 
   .site-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
     margin-left: 0;
     width: 100%;
-    order: 3;
+    gap: 8px 12px;
   }
 }
 

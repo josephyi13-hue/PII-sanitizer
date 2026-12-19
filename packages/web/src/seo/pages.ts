@@ -587,19 +587,19 @@ export const HOMEPAGE_PREVIEW: {
       label: "Rehydrated",
       lines: [
         [
-          { text: "Please review the intake note for " },
+          { text: "I restored the note for " },
           { text: "Jane Doe", entity: "person" },
           { text: "." },
         ],
         [
-          { text: "Email " },
+          { text: "Reply to " },
           { text: "jane.doe@example.com", entity: "email" },
-          { text: " with the signed form." },
+          { text: " after review." },
         ],
         [
-          { text: "SSN on file: " },
+          { text: "Keep SSN " },
           { text: "123-45-6789", entity: "ssn" },
-          { text: "." },
+          { text: " off the shared thread." },
         ],
       ],
     },
