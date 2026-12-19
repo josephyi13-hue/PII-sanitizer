@@ -33,7 +33,12 @@ body {
   margin: 0 auto;
   padding: 32px 0 64px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+}
+
+.site > * {
+  min-width: 0;
 }
 
 .hero,
@@ -95,9 +100,82 @@ footer a {
   gap: 14px 18px;
 }
 
-.verify-link {
+.verify-link,
+.home-link {
   color: var(--accent-ink);
   font-weight: 600;
+}
+
+.nav-guides {
+  margin-top: -6px;
+}
+
+.answer-first {
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+
+.quick-verdict {
+  border-color: #b7d4ce;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+th,
+td {
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+th {
+  color: var(--ink);
+  background: #f7f1e6;
+}
+
+.decision-guide {
+  display: grid;
+  gap: 16px;
+}
+
+.guide-links {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 8px;
+}
+
+.guide-links a,
+.guide-cluster a,
+.footer-nav a {
+  color: var(--accent-ink);
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 14px;
 }
 
 .roundtrip-grid {

@@ -48,6 +48,18 @@
     {
       "source": "/redact-csv-docx-for-ai",
       "destination": "/redact-csv-docx-for-ai/index.html"
+    },
+    {
+      "source": "/guides/redaction-vs-pseudonymization",
+      "destination": "/guides/redaction-vs-pseudonymization/index.html"
+    },
+    {
+      "source": "/guides/sanitize-pdf-for-chatgpt",
+      "destination": "/guides/sanitize-pdf-for-chatgpt/index.html"
+    },
+    {
+      "source": "/guides/anonymize-csv-for-claude",
+      "destination": "/guides/anonymize-csv-for-claude/index.html"
     }
   ]
 }

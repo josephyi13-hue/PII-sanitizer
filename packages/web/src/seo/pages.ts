@@ -36,6 +36,43 @@ export interface VerifyZeroUploadCallout {
   steps: RichTextSpan[][];
 }
 
+export interface SeoSection {
+  heading: string;
+  summary?: string;
+  body: string[];
+}
+
+export interface ComparisonRow {
+  criterion: string;
+  redaction: string;
+  pseudonymization: string;
+}
+
+export interface ComparisonTable {
+  heading: string;
+  caption: string;
+  criterionLabel: string;
+  redactionLabel: string;
+  pseudonymizationLabel: string;
+  rows: ComparisonRow[];
+}
+
+export interface DecisionGuideItem {
+  heading: string;
+  body: string;
+}
+
+export interface DecisionGuide {
+  heading: string;
+  intro: string;
+  items: DecisionGuideItem[];
+}
+
+export interface SeoNavLink {
+  href: string;
+  label: string;
+}
+
 export interface SeoPage {
   path: string;
   title: string;
@@ -46,9 +83,14 @@ export interface SeoPage {
   heading: string;
   eyebrow: string;
   lede: string;
-  sections: Array<{ heading: string; body: string[] }>;
+  sections: SeoSection[];
   faqs: FaqItem[];
   ctaLabel: string;
+  ctaHref: string;
+  homeLinkLabel?: string;
+  quickVerdict?: string;
+  comparison?: ComparisonTable;
+  decisionGuide?: DecisionGuide;
 }
 
 export const SEO_PAGES: readonly SeoPage[] = [
@@ -99,6 +141,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
       },
     ],
     ctaLabel: "Open the local sanitizer workspace",
+    ctaHref: "/app",
   },
   {
     path: "/sanitize-pdf-for-chatgpt",
@@ -153,6 +196,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
       },
     ],
     ctaLabel: "Sanitize a PDF in the workspace",
+    ctaHref: "/app",
   },
   {
     path: "/redact-csv-docx-for-ai",
@@ -207,12 +251,285 @@ export const SEO_PAGES: readonly SeoPage[] = [
       },
     ],
     ctaLabel: "Redact a CSV or DOCX locally",
+    ctaHref: "/app",
+  },
+  {
+    path: "/guides/redaction-vs-pseudonymization",
+    title: "Redaction vs Pseudonymization for ChatGPT and Claude",
+    description:
+      "Compare destructive PII redaction with consistent pseudonymization and local rehydration before you paste a prompt into ChatGPT or Claude.",
+    canonicalPath: "/guides/redaction-vs-pseudonymization",
+    ogTitle: "Redaction vs pseudonymization for LLM prompts",
+    ogDescription:
+      "See when black-box redaction is enough and when stable tokens plus local rehydration keep ChatGPT or Claude replies usable.",
+    heading: "Redaction vs pseudonymization for ChatGPT and Claude prompts",
+    eyebrow: "Guide · comparison · local rehydration",
+    lede:
+      "Destructive redaction hides values for good. Consistent pseudonymization keeps the prompt readable for an LLM, then restores the original values on this device after the model replies.",
+    quickVerdict:
+      "Choose destructive redaction when the prompt must stay unrestorable, such as a one-way vendor share. Choose consistent pseudonymization when ChatGPT or Claude still needs to track the same person, email, or account. PII Sanitizer keeps a local vault so you can rehydrate the model reply on this device without uploading the original file.",
+    comparison: {
+      heading: "Side-by-side comparison",
+      caption: "Destructive redaction compared with consistent pseudonymization and local rehydration.",
+      criterionLabel: "Criterion",
+      redactionLabel: "Destructive redaction (e.g. CleanForAI)",
+      pseudonymizationLabel: "Pseudonymization + local rehydration",
+      rows: [
+        {
+          criterion: "What the model sees",
+          redaction: "Black boxes or generic masks such as [REDACTED], with original values removed.",
+          pseudonymization: "Stable tokens such as [EMAIL_1] and [SSN_1] that keep each mention distinct.",
+        },
+        {
+          criterion: "Can you restore the reply?",
+          redaction: "No. The original values are gone, so the model answer cannot be mapped back.",
+          pseudonymization: "Yes. Keep the workspace open and rehydrate the reply from the local vault.",
+        },
+        {
+          criterion: "Same value, same replacement",
+          redaction: "Often no. Repeated names or emails may collapse into identical masks.",
+          pseudonymization: "Yes. The same original value always maps to the same token in that session.",
+        },
+        {
+          criterion: "Best workflow",
+          redaction: "One-way sharing where nobody should recover the hidden fields.",
+          pseudonymization: "Drafting, summarizing, or analyzing with ChatGPT or Claude, then restoring details locally.",
+        },
+        {
+          criterion: "Upload risk",
+          redaction: "Depends on the tool. Many redactors send the file to a remote service.",
+          pseudonymization: "None in this workspace. Parsing and token replacement stay in the browser.",
+        },
+      ],
+    },
+    decisionGuide: {
+      heading: "Decision Guide by Workflow",
+      intro:
+        "Pick the method from the job you need ChatGPT or Claude to finish, not from a generic privacy slogan.",
+      items: [
+        {
+          heading: "One-way share with no restore step",
+          body: "Use destructive redaction when a vendor, ticket, or archive must never see the original values and you will not paste the model reply back into a local vault.",
+        },
+        {
+          heading: "Draft a reply that still needs real names and emails",
+          body: "Use consistent pseudonymization. The model can write to [EMAIL_1], and local rehydration puts the real address back before you send the message.",
+        },
+        {
+          heading: "Analyze a table without losing the numbers",
+          body: "Scrub name, email, and ID columns, leave numeric columns intact, then paste the Markdown table into Claude. Rehydrate only if the answer repeats masked identifiers.",
+        },
+        {
+          heading: "Summarize a PDF contract or statement",
+          body: "Sanitize the extracted Markdown first, paste the tokenized text into ChatGPT or Claude, then rehydrate the summary on this device.",
+        },
+      ],
+    },
+    sections: [
+      {
+        heading: "When destructive redaction is the safer default",
+        body: [
+          "Black-box tools such as CleanForAI are a fit when the only goal is to hide a value. The model cannot tell two people apart if both names become the same mask, and you cannot rebuild the original sentence later.",
+          "That tradeoff is acceptable for a screenshot, a public excerpt, or a prompt whose answer never needs the hidden fields restored.",
+        ],
+      },
+      {
+        heading: "When consistent pseudonymization keeps the LLM useful",
+        body: [
+          "ChatGPT and Claude reason better when the same customer, invoice, or inbox stays labeled the same way throughout the prompt. Deterministic tokens preserve that structure without exposing the raw PII.",
+          "After the model replies, paste the answer into the workspace. Exact and fuzzy matching restore vault values locally, including tokens the model slightly rewrote.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is redaction or pseudonymization better for ChatGPT?",
+        answer:
+          "Use redaction when the hidden values must stay gone. Use pseudonymization when ChatGPT still needs consistent placeholders and you want to rehydrate the reply locally.",
+      },
+      {
+        question: "Can I restore values after destructive redaction?",
+        answer:
+          "No. Destructive redaction removes the original text. Local rehydration only works when the workspace kept a vault of stable tokens.",
+      },
+      {
+        question: "Does this comparison require uploading a file?",
+        answer:
+          "No. Open the sample prompt in the local workspace, sanitize it in the browser, and keep the vault in memory. The /app route blocks outbound connections.",
+      },
+    ],
+    ctaLabel: "Try Sample Prompt",
+    ctaHref: "/app?sample=prompt",
+    homeLinkLabel: "Back to home",
+  },
+  {
+    path: "/guides/sanitize-pdf-for-chatgpt",
+    title: "How to Sanitize a PDF for ChatGPT Without Uploading",
+    description:
+      "Sanitize a PDF for ChatGPT or Claude locally: drop the file, copy Markdown with [TOKEN_N] placeholders, paste the prompt, then rehydrate the reply in the browser.",
+    canonicalPath: "/guides/sanitize-pdf-for-chatgpt",
+    ogTitle: "Sanitize a PDF for ChatGPT locally",
+    ogDescription:
+      "Drop a PDF, copy tokenized Markdown, paste it into ChatGPT or Claude, and rehydrate the answer without uploading the file.",
+    heading: "Sanitize a PDF for ChatGPT and rehydrate the reply locally",
+    eyebrow: "Guide · PDF · ChatGPT and Claude",
+    lede:
+      "Turn a PDF into clean Markdown, replace sensitive values with [TOKEN_N] placeholders, paste that prompt into ChatGPT or Claude, then restore the original details on this device.",
+    sections: [
+      {
+        heading: "How do I sanitize a PDF for ChatGPT?",
+        summary:
+          "Drop the PDF into the local workspace. The browser extracts reading-order Markdown, replaces sensitive values with stable tokens such as [EMAIL_1], and lets you copy a prompt that is safe to paste into ChatGPT or Claude. The file never uploads, and the vault stays in memory so you can restore the model reply later.",
+        body: [
+          "Open the sample PDF if you want to see the flow before using a real file. Extraction, sanitization, and copy all stay on this device.",
+        ],
+      },
+      {
+        heading: "What is the exact PDF workflow?",
+        summary:
+          "The workflow is four local steps: drop the PDF, copy clean Markdown with [TOKEN_N] placeholders, paste that Markdown into ChatGPT or Claude, then paste the model reply back into the workspace for local rehydration. Keep the tab open so the in-memory vault can restore emails, IDs, and other original values.",
+        body: [
+          "Drop the PDF into /app. The parser groups text by Y-coordinate so the Markdown follows visual reading order.",
+          "Copy the sanitized Markdown. Emails, SSNs, phones, and other matches appear as [TOKEN_N] placeholders such as [EMAIL_1].",
+          "Paste that Markdown into ChatGPT or Claude and ask for the summary, rewrite, or extraction you need.",
+          "Paste the model reply back into the workspace and rehydrate. The original values return without another upload.",
+        ],
+      },
+      {
+        heading: "What should I paste into ChatGPT or Claude?",
+        summary:
+          "Paste only the sanitized Markdown, not the original PDF. The prompt should contain [TOKEN_N] placeholders wherever a sensitive value used to be, plus your instruction. ChatGPT or Claude can still follow the document structure, and you keep the mapping needed to restore names, emails, and account details after the model answers.",
+        body: [
+          "If the PDF is scanned and has no text layer, the workspace shows a warning. Run OCR on your machine first, then sanitize the extracted text.",
+        ],
+      },
+      {
+        heading: "How does local rehydration work after the model replies?",
+        summary:
+          "Keep the sanitizer workspace open, paste the ChatGPT or Claude reply, and run local rehydration. The vault maps each [TOKEN_N] placeholder back to the original PDF value, including fuzzy matches if the model changed brackets or spacing. Nothing is uploaded during restore, so the finished answer can include the real details again.",
+        body: [
+          "Rehydration is a single local pass. Restored values are not scanned again as if they were new tokens.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Can I sanitize a PDF for ChatGPT without uploading it?",
+        answer:
+          "Yes. Drop the PDF in /app, copy the Markdown with [TOKEN_N] placeholders, and paste that prompt into ChatGPT. Extraction and sanitization stay in the browser.",
+      },
+      {
+        question: "What if ChatGPT rewrites a token?",
+        answer:
+          "Turn on fuzzy matching when you rehydrate. The workspace can recover slightly altered token spellings and restore the original PDF values locally.",
+      },
+      {
+        question: "Does this PDF guide work with Claude too?",
+        answer:
+          "Yes. The same sanitized Markdown can be pasted into Claude. Rehydrate Claude's reply in the workspace the same way you would a ChatGPT answer.",
+      },
+    ],
+    ctaLabel: "Try Sample PDF",
+    ctaHref: "/app?sample=pdf",
+    homeLinkLabel: "Back to home",
+  },
+  {
+    path: "/guides/anonymize-csv-for-claude",
+    title: "How to Anonymize a CSV for Claude and Keep Numeric Columns",
+    description:
+      "Anonymize a CSV for Claude by masking names, emails, and IDs with scrubColumns while leaving numeric columns intact for analysis, then rehydrate locally.",
+    canonicalPath: "/guides/anonymize-csv-for-claude",
+    ogTitle: "Anonymize a CSV for Claude locally",
+    ogDescription:
+      "Scrub name, email, and ID columns, keep numeric fields for analysis, paste the Markdown table into Claude, and rehydrate locally.",
+    heading: "Anonymize a CSV for Claude without losing the numbers",
+    eyebrow: "Guide · CSV · Claude analysis",
+    lede:
+      "Mask names, emails, and IDs with scrubColumns, keep numeric columns readable, paste the Markdown table into Claude, and restore identifiers locally if the answer needs them.",
+    sections: [
+      {
+        heading: "How do I anonymize a CSV for Claude?",
+        summary:
+          "Drop the CSV into the local workspace, preview the headers, and choose scrubColumns for names, emails, and IDs. Those cells become [REDACTED] while remaining values still receive stable tokens if they match emails, phones, or other detectors. Copy the Markdown table into Claude so the model can analyze the rows without seeing the masked identifiers.",
+        body: [
+          "Open the sample CSV to try the column picker before loading a real export. Parsing and sanitization stay in the browser Worker.",
+        ],
+      },
+      {
+        heading: "Which columns should scrubColumns mask?",
+        summary:
+          "Mask columns that identify a person or account even when a detector might miss them: full names, customer IDs, emails, phone numbers, and free-text notes. Leave amount, quantity, score, and other numeric columns unselected so Claude can still sum, compare, and chart the values. scrubColumns replaces every cell in a chosen column with [REDACTED] before entity sanitization runs.",
+        body: [
+          "A Name column is the usual first choice because personal names are not always caught by email or SSN patterns. Add account-number or notes columns when those cells hold identifiers.",
+        ],
+      },
+      {
+        heading: "How do numeric columns stay usable for analysis?",
+        summary:
+          "Leave numeric columns out of scrubColumns. Amounts, counts, rates, and dates you still need for math stay in the Markdown table, while masked identity columns no longer show original names or emails. Claude can then calculate totals or trends from the numbers, and you can rehydrate any remaining tokens locally if the written answer repeats a placeholder.",
+        body: [
+          "If a numeric-looking column is actually an account ID, scrub it. The goal is to keep measures, not identifiers that only look like numbers.",
+        ],
+      },
+      {
+        heading: "How do I rehydrate Claude's CSV answer?",
+        summary:
+          "Paste Claude's reply back into the same workspace session and rehydrate locally. Tokens that remain in the answer map back to the original CSV values, and fuzzy matching can recover placeholders the model slightly rewrote. Columns you scrubbed to [REDACTED] stay masked because those cells were removed before the vault stored a token.",
+        body: [
+          "Keep the tab open until you finish. The vault lives in memory only and is not uploaded with the prompt.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Can I keep CSV numbers visible while hiding names for Claude?",
+        answer:
+          "Yes. Select name, email, and ID headers in scrubColumns and leave numeric columns unchecked. Claude still sees the measures in the Markdown table.",
+      },
+      {
+        question: "What does scrubColumns do to a CSV?",
+        answer:
+          "Every cell in a selected column is replaced with [REDACTED] before sanitization. Unselected columns stay intact except for values the entity detectors tokenize.",
+      },
+      {
+        question: "Do I need to upload the CSV to Claude's file tool?",
+        answer:
+          "No. Copy the sanitized Markdown table from the local workspace and paste it into Claude. The original CSV never leaves this browser.",
+      },
+    ],
+    ctaLabel: "Try Sample CSV",
+    ctaHref: "/app?sample=csv",
+    homeLinkLabel: "Back to home",
   },
 ];
 
 export const SEO_PATHS = SEO_PAGES.map((page) => page.path);
 
+export const GUIDE_PATHS = [
+  "/guides/redaction-vs-pseudonymization",
+  "/guides/sanitize-pdf-for-chatgpt",
+  "/guides/anonymize-csv-for-claude",
+] as const;
+
 export const SITEMAP_PATHS = [...SEO_PATHS, "/app"] as const;
+
+export const PRIMARY_NAV_LINKS: readonly SeoNavLink[] = [
+  { href: "/", label: "Home" },
+  { href: "/sanitize-pdf-for-chatgpt", label: "Sanitize PDFs" },
+  { href: "/redact-csv-docx-for-ai", label: "Redact CSV & DOCX" },
+  { href: "/app", label: "Workspace" },
+];
+
+export const GUIDE_NAV_LINKS: readonly SeoNavLink[] = [
+  { href: "/guides/redaction-vs-pseudonymization", label: "Redaction vs pseudonymization" },
+  { href: "/guides/sanitize-pdf-for-chatgpt", label: "Sanitize a PDF for ChatGPT" },
+  { href: "/guides/anonymize-csv-for-claude", label: "Anonymize a CSV for Claude" },
+];
+
+export const FOOTER_NAV_LINKS: readonly SeoNavLink[] = [
+  ...PRIMARY_NAV_LINKS,
+  ...GUIDE_NAV_LINKS,
+];
 
 export const HOMEPAGE_ROUNDTRIP: HomepageRoundTrip = {
   heading: "Before → After → Rehydrated",

@@ -12,6 +12,7 @@ import {
   findSeoPage,
   renderAllSeoPages,
   renderRobotsTxt,
+  renderSeoPage,
   renderSitemapXml,
   resolveSiteUrl,
 } from "./src/seo/render.js";
@@ -32,8 +33,8 @@ function walk(dir: string): string[] {
   return entries;
 }
 
-function writeSeoArtifacts(targetDir: string, siteUrl: string | undefined): void {
-  for (const page of renderAllSeoPages()) {
+function writeSeoArtifacts(targetDir: string, siteUrl: string): void {
+  for (const page of renderAllSeoPages(siteUrl)) {
     const fullPath = path.join(targetDir, page.filePath);
     mkdirSync(path.dirname(fullPath), { recursive: true });
     writeFileSync(fullPath, page.html);
@@ -42,7 +43,7 @@ function writeSeoArtifacts(targetDir: string, siteUrl: string | undefined): void
   writeFileSync(path.join(targetDir, "sitemap.xml"), renderSitemapXml(siteUrl));
 }
 
-function seoAndOfflinePlugin(siteUrl: string | undefined): Plugin {
+function seoAndOfflinePlugin(siteUrl: string): Plugin {
   return {
     name: "pii-sanitizer-seo-offline",
     configureServer(server) {
@@ -62,7 +63,7 @@ function seoAndOfflinePlugin(siteUrl: string | undefined): Plugin {
 
         res.statusCode = 200;
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.end(renderAllSeoPages().find((entry) => entry.path === page.path)?.html ?? "");
+        res.end(renderSeoPage(page, siteUrl));
       });
     },
     configurePreviewServer(server) {
@@ -73,10 +74,11 @@ function seoAndOfflinePlugin(siteUrl: string | undefined): Plugin {
         }
         if (url === "/app") {
           req.url = "/app/index.html";
-        } else if (url === "/sanitize-pdf-for-chatgpt") {
-          req.url = "/sanitize-pdf-for-chatgpt/index.html";
-        } else if (url === "/redact-csv-docx-for-ai") {
-          req.url = "/redact-csv-docx-for-ai/index.html";
+        } else {
+          const page = findSeoPage(url);
+          if (page && page.path !== "/") {
+            req.url = `${page.path}/index.html`;
+          }
         }
         next();
       });
