@@ -29,7 +29,7 @@ body {
 }
 
 .site {
-  width: min(880px, calc(100% - 32px));
+  width: min(1080px, calc(100% - 32px));
   margin: 0 auto;
   padding: 32px 0 64px;
   display: grid;
@@ -88,6 +88,105 @@ footer a {
   text-decoration: none;
 }
 
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+}
+
+.verify-link {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.roundtrip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.roundtrip-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.roundtrip-card h3 {
+  font-size: 1rem;
+}
+
+.roundtrip-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.roundtrip-lines li {
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+mark.mark-pii,
+mark.mark-token,
+mark.mark-restored {
+  padding: 0.05em 0.28em;
+  border-radius: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mark-pii {
+  background: #f3d2c4;
+  color: #7a2e16;
+}
+
+.mark-token {
+  background: #d5efe9;
+  color: var(--accent-ink);
+}
+
+.mark-restored {
+  background: #dce8c8;
+  color: #2d4a16;
+}
+
+.verify-callout {
+  border-color: #b7d4ce;
+}
+
+.verify-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 12px;
+}
+
+.verify-steps li {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.verify-steps a {
+  color: var(--accent-ink);
+}
+
+.verify-steps code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: #efe7da;
+  border-radius: 6px;
+  padding: 0.05em 0.35em;
+}
+
 .faq {
   display: grid;
   gap: 16px;
@@ -95,7 +194,11 @@ footer a {
 
 @media (max-width: 720px) {
   .site {
-    width: min(100% - 20px, 880px);
+    width: min(100% - 20px, 1080px);
     padding-top: 20px;
+  }
+
+  .roundtrip-grid {
+    grid-template-columns: 1fr;
   }
 }

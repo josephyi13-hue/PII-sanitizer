@@ -1,4 +1,12 @@
-import { SEO_PAGES, SITEMAP_PATHS, type SeoPage } from "./pages.js";
+import {
+  HOMEPAGE_ROUNDTRIP,
+  HOMEPAGE_VERIFY_ZERO_UPLOAD,
+  SEO_PAGES,
+  SITEMAP_PATHS,
+  type ExampleSpan,
+  type RichTextSpan,
+  type SeoPage,
+} from "./pages.js";
 
 export function escapeHtml(value: string): string {
   return value
@@ -8,8 +16,36 @@ export function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function jsonLd(page: SeoPage): string {
-  const software = {
+function escapeXml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+export function resolveSiteUrl(
+  env: Record<string, string | undefined> = process.env,
+): string | undefined {
+  const raw = env.SITE_URL ?? env.VITE_SITE_URL;
+  if (!raw) {
+    return undefined;
+  }
+
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function absoluteUrl(path: string, siteUrl: string | undefined): string {
+  if (!siteUrl) {
+    return path;
+  }
+  return path === "/" ? `${siteUrl}/` : `${siteUrl}${path}`;
+}
+
+export function softwareApplicationJsonLd(page: SeoPage): Record<string, unknown> {
+  return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: "PII Sanitizer",
@@ -29,8 +65,10 @@ function jsonLd(page: SeoPage): string {
       "Local rehydration",
     ],
   };
+}
 
-  const faq = {
+export function faqPageJsonLd(page: SeoPage): Record<string, unknown> {
+  return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: page.faqs.map((item) => ({
@@ -42,8 +80,10 @@ function jsonLd(page: SeoPage): string {
       },
     })),
   };
+}
 
-  return `${JSON.stringify(software)}\n    </script>\n    <script type="application/ld+json">\n${JSON.stringify(faq)}`;
+function jsonLd(page: SeoPage): string {
+  return `${JSON.stringify(softwareApplicationJsonLd(page))}\n    </script>\n    <script type="application/ld+json">\n${JSON.stringify(faqPageJsonLd(page))}`;
 }
 
 function navLinks(currentPath: string): string {
@@ -60,6 +100,85 @@ function navLinks(currentPath: string): string {
       return `<a href="${link.href}"${current}>${escapeHtml(link.label)}</a>`;
     })
     .join("\n        ");
+}
+
+function renderExampleLine(spans: ExampleSpan[]): string {
+  return spans
+    .map((span) => {
+      const text = escapeHtml(span.text);
+      if (!span.mark) {
+        return text;
+      }
+      return `<mark class="mark-${span.mark}">${text}</mark>`;
+    })
+    .join("");
+}
+
+function renderRichText(spans: RichTextSpan[]): string {
+  return spans
+    .map((span) => {
+      let html = escapeHtml(span.text);
+      if (span.code) {
+        html = `<code>${html}</code>`;
+      }
+      if (span.strong) {
+        html = `<strong>${html}</strong>`;
+      }
+      if (span.href) {
+        html = `<a href="${escapeHtml(span.href)}">${html}</a>`;
+      }
+      return html;
+    })
+    .join("");
+}
+
+function renderHomepageRoundTrip(): string {
+  const columns = HOMEPAGE_ROUNDTRIP.columns
+    .map((column) => {
+      const lines = column.lines
+        .map((line) => `            <li>${renderExampleLine(line)}</li>`)
+        .join("\n");
+      return `        <article class="roundtrip-card">
+          <h3>${escapeHtml(column.title)}</h3>
+          <ol class="roundtrip-lines">
+${lines}
+          </ol>
+        </article>`;
+    })
+    .join("\n");
+
+  return `      <section class="roundtrip" aria-labelledby="roundtrip-heading">
+        <h2 id="roundtrip-heading">${escapeHtml(HOMEPAGE_ROUNDTRIP.heading)}</h2>
+        <p>${escapeHtml(HOMEPAGE_ROUNDTRIP.intro)}</p>
+        <div class="roundtrip-grid">
+${columns}
+        </div>
+      </section>`;
+}
+
+function renderVerifyZeroUpload(): string {
+  const steps = HOMEPAGE_VERIFY_ZERO_UPLOAD.steps
+    .map((step) => `          <li>${renderRichText(step)}</li>`)
+    .join("\n");
+
+  return `      <section id="${escapeHtml(HOMEPAGE_VERIFY_ZERO_UPLOAD.id)}" class="verify-callout" aria-labelledby="verify-zero-upload-heading">
+        <h2 id="verify-zero-upload-heading">${escapeHtml(HOMEPAGE_VERIFY_ZERO_UPLOAD.heading)}</h2>
+        <p>${escapeHtml(HOMEPAGE_VERIFY_ZERO_UPLOAD.intro)}</p>
+        <ol class="verify-steps">
+${steps}
+        </ol>
+      </section>`;
+}
+
+function renderHeroActions(page: SeoPage): string {
+  const cta = `<a class="cta" href="/app">${escapeHtml(page.ctaLabel)}</a>`;
+  if (page.path !== "/") {
+    return `        <p>${cta}</p>`;
+  }
+
+  return `        <p class="hero-actions">${cta}
+          <a class="verify-link" href="#${escapeHtml(HOMEPAGE_VERIFY_ZERO_UPLOAD.id)}">${escapeHtml(HOMEPAGE_VERIFY_ZERO_UPLOAD.linkLabel)}</a>
+        </p>`;
 }
 
 export function renderSeoPage(page: SeoPage): string {
@@ -83,6 +202,11 @@ ${paragraphs}
         </article>`,
     )
     .join("\n");
+
+  const homepageLead =
+    page.path === "/"
+      ? `${renderHomepageRoundTrip()}\n${renderVerifyZeroUpload()}\n`
+      : "";
 
   return `<!doctype html>
 <html lang="en">
@@ -114,9 +238,9 @@ ${jsonLd(page)}
         </nav>
         <h1>${escapeHtml(page.heading)}</h1>
         <p class="lede">${escapeHtml(page.lede)}</p>
-        <p><a class="cta" href="/app">${escapeHtml(page.ctaLabel)}</a></p>
+${renderHeroActions(page)}
       </header>
-${sections}
+${homepageLead}${sections}
       <section>
         <h2>Frequently asked questions</h2>
         <div class="faq">
@@ -140,16 +264,17 @@ export function renderAllSeoPages(): Array<{ path: string; html: string; filePat
   }));
 }
 
-export function renderRobotsTxt(): string {
+export function renderRobotsTxt(siteUrl: string | undefined = resolveSiteUrl()): string {
+  const sitemap = siteUrl ? `${siteUrl}/sitemap.xml` : "/sitemap.xml";
   return `User-agent: *
 Allow: /
-Sitemap: /sitemap.xml
+Sitemap: ${sitemap}
 `;
 }
 
-export function renderSitemapXml(): string {
+export function renderSitemapXml(siteUrl: string | undefined = resolveSiteUrl()): string {
   const urls = SITEMAP_PATHS.map(
-    (path) => `  <url>\n    <loc>${path}</loc>\n  </url>`,
+    (path) => `  <url>\n    <loc>${escapeXml(absoluteUrl(path, siteUrl))}</loc>\n  </url>`,
   ).join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
