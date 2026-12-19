@@ -25,6 +25,7 @@
     "packages/core/tests/helpers/**/*.ts",
     "packages/web/src/**/*.ts",
     "packages/web/src/**/*.tsx",
+    "packages/web/src/seo/**/*.ts",
     "packages/web/tests/**/*.ts",
     "packages/web/vite.config.ts",
     "packages/web/vitest.config.ts"

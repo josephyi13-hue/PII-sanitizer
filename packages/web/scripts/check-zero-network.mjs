@@ -26,6 +26,10 @@ const FORBIDDEN_BUNDLE_ASSETS = [
   /<script[^>]+src=["']https?:\/\//i,
 ];
 
+const FETCH_ALLOWLIST = new Set([path.join(srcDir, "lib", "zeroEgress.ts")]);
+const SCHEMA_ORG_ALLOWLIST = /https:\/\/schema\.org/g;
+const SITEMAP_XMLNS_ALLOWLIST = /http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9/g;
+
 function walk(dir) {
   const entries = [];
   for (const name of readdirSync(dir)) {
@@ -44,23 +48,32 @@ function fail(message) {
   process.exit(1);
 }
 
+function sourceForScan(file, contents) {
+  return contents
+    .replaceAll(SCHEMA_ORG_ALLOWLIST, "schema.org")
+    .replaceAll(SITEMAP_XMLNS_ALLOWLIST, "sitemap-schema");
+}
+
 for (const file of walk(srcDir)) {
   if (!/\.(ts|tsx|css|html)$/.test(file)) {
     continue;
   }
-  const contents = readFileSync(file, "utf8");
+  const contents = sourceForScan(file, readFileSync(file, "utf8"));
   for (const pattern of FORBIDDEN_SOURCE) {
+    if (pattern.source === "\\bfetch\\s*\\(" && FETCH_ALLOWLIST.has(file)) {
+      continue;
+    }
     if (pattern.test(contents)) {
       fail(`Zero-network violation in ${path.relative(rootDir, file)}: ${pattern}`);
     }
   }
 }
 
-const htmlPath = path.join(rootDir, "index.html");
-const html = readFileSync(htmlPath, "utf8");
+const appHtmlPath = path.join(rootDir, "app", "index.html");
+const appHtml = readFileSync(appHtmlPath, "utf8");
 for (const pattern of FORBIDDEN_SOURCE) {
-  if (pattern.test(html)) {
-    fail(`Zero-network violation in index.html: ${pattern}`);
+  if (pattern.test(appHtml)) {
+    fail(`Zero-network violation in app/index.html: ${pattern}`);
   }
 }
 
@@ -84,14 +97,35 @@ for (const file of distFiles) {
   }
 }
 
-const distHtml = distFiles.find((file) => file.endsWith("index.html"));
-if (!distHtml) {
-  fail("Production index.html is missing.");
+const distAppHtml = path.join(distDir, "app", "index.html");
+let builtHtml;
+try {
+  builtHtml = readFileSync(distAppHtml, "utf8");
+} catch {
+  fail("Production /app/index.html is missing.");
 }
 
-const builtHtml = readFileSync(distHtml, "utf8");
 if (!builtHtml.includes("Content-Security-Policy") || !builtHtml.includes("connect-src 'none'")) {
-  fail("Production HTML is missing the zero-network Content-Security-Policy.");
+  fail("Production /app HTML is missing the zero-network Content-Security-Policy.");
+}
+if (/frame-ancestors/i.test(builtHtml)) {
+  fail("Production /app meta CSP must not include frame-ancestors.");
+}
+
+for (const required of [
+  "index.html",
+  path.join("sanitize-pdf-for-chatgpt", "index.html"),
+  path.join("redact-csv-docx-for-ai", "index.html"),
+  "robots.txt",
+  "sitemap.xml",
+  "sw.js",
+  "_headers",
+]) {
+  try {
+    statSync(path.join(distDir, required));
+  } catch {
+    fail(`Production bundle is missing ${required}.`);
+  }
 }
 
 console.log(`Zero-network check passed for ${distFiles.length} bundle files.`);

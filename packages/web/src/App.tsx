@@ -12,6 +12,7 @@ import {
 } from "react";
 import { ACCEPTED_FILE_TYPES, sourceKindFromFileName } from "./lib/files.js";
 import { SanitizerWorkerClient } from "./lib/workerClient.js";
+import { OfflinePanel } from "./OfflinePanel.js";
 import type { SanitizedPayload, SessionOptions } from "./worker/protocol.js";
 
 const CATEGORY_LABELS: Record<EntityCategory, string> = {
@@ -284,12 +285,17 @@ export function App() {
     <div className="workspace">
       <header className="hero">
         <p className="eyebrow">Local vault · zero upload</p>
+        <p className="nav-home">
+          <a href="/">Back to overview</a>
+        </p>
         <h1>PII Sanitizer Workspace</h1>
         <p className="lede">
           Parse documents and replace sensitive values in a dedicated Web Worker.
           Nothing is uploaded, and the session vault stays in memory only.
         </p>
       </header>
+
+      <OfflinePanel />
 
       <section className="panel ingest">
         <div
