@@ -6,8 +6,13 @@
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspace=@pii-sanitizer/core",
-    "test": "npm run test --workspace=@pii-sanitizer/core",
-    "build": "npm run build --workspace=@pii-sanitizer/core"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace=@pii-sanitizer/core && npm run build --workspace=@pii-sanitizer/web",
+    "dev": "npm run dev --workspace=@pii-sanitizer/web"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
   }
 }

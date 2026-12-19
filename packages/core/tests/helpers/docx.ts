@@ -185,7 +185,7 @@ export function buildStructuredDocx(options: {
     ["word/document.xml", documentXml],
   ]);
 
-  return zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength);
+  return zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength) as ArrayBuffer;
 }
 
 /**
@@ -219,5 +219,5 @@ export function buildSyntheticDocx(paragraphs: string[]): ArrayBuffer {
     ["word/document.xml", documentXml],
   ]);
 
-  return zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength);
+  return zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength) as ArrayBuffer;
 }

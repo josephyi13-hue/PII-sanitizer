@@ -49,4 +49,5 @@ export interface CsvParseOptions {
 export interface CsvParseResult {
   markdown: string;
   rowCount: number;
+  headers: string[];
 }
