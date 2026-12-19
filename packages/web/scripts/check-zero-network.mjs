@@ -124,6 +124,8 @@ for (const required of [
   path.join("guides", "anonymize-csv-for-claude", "index.html"),
   "robots.txt",
   "sitemap.xml",
+  "seo.css",
+  "preview-tabs.js",
   "sw.js",
   "_headers",
 ]) {
