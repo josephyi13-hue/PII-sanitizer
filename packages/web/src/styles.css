@@ -1,18 +1,29 @@
 :root {
   color-scheme: light;
-  --ink: #1c1915;
-  --muted: #5f584e;
-  --paper: #f4efe6;
-  --panel: #fffaf2;
-  --line: #d9cfc0;
-  --accent: #0f6e62;
-  --accent-ink: #083f38;
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f1;
+  --border: #e5e5e0;
+  --border-strong: #d4d4cd;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --text-subtle: #6b7280;
+  --accent: #047857;
+  --accent-hover: #065f46;
+  --accent-soft: #ecfdf5;
+  --accent-border: #a7f3d0;
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --paper: var(--bg);
+  --panel: var(--surface);
+  --line: var(--border);
+  --accent-ink: var(--accent-hover);
   --danger: #8f2d2d;
   --warning: #8a4b08;
-  --warning-bg: #f8e6c8;
-  --error-bg: #f6d6d2;
-  --shadow: 0 18px 40px rgba(48, 36, 18, 0.08);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  --warning-bg: #fffbeb;
+  --error-bg: #fef2f2;
+  --shadow: 0 18px 40px rgba(17, 24, 39, 0.06);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 * {
@@ -27,10 +38,8 @@ body,
 }
 
 body {
-  background:
-    radial-gradient(circle at top left, rgba(15, 110, 98, 0.12), transparent 32%),
-    var(--paper);
-  color: var(--ink);
+  background: var(--bg);
+  color: var(--text);
 }
 
 button,
@@ -47,10 +56,19 @@ textarea {
   gap: 20px;
 }
 
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  border-radius: 16px;
+}
+
 .hero h1,
 .panel h2,
 .panel h3 {
   margin: 0 0 8px;
+  letter-spacing: -0.03em;
 }
 
 .eyebrow {
@@ -73,7 +91,7 @@ textarea {
 .error {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 16px;
   box-shadow: var(--shadow);
 }
 
@@ -91,12 +109,12 @@ textarea {
 
 .dropzone.is-active {
   border-color: var(--accent);
-  background: #e7f4f1;
+  background: var(--accent-soft);
 }
 
 .samples {
   background:
-    linear-gradient(180deg, rgba(15, 110, 98, 0.08), transparent 48%),
+    linear-gradient(180deg, rgba(4, 120, 87, 0.08), transparent 48%),
     var(--panel);
 }
 
@@ -161,7 +179,7 @@ button.danger {
 }
 
 .chip {
-  background: #efe6d8;
+  background: var(--surface-muted);
   color: var(--ink);
   display: inline-flex;
   gap: 8px;
@@ -207,7 +225,7 @@ button.danger {
   align-items: center;
   border-radius: 999px;
   padding: 6px 12px;
-  background: #e7f4f1;
+  background: var(--accent-soft);
   color: var(--accent-ink);
   font-size: 0.92rem;
 }

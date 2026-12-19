@@ -3,29 +3,11 @@ export interface FaqItem {
   answer: string;
 }
 
-export type ExampleMark = "pii" | "token" | "restored";
-
-export interface ExampleSpan {
-  text: string;
-  mark?: ExampleMark;
-}
-
-export interface RoundTripColumn {
-  title: string;
-  lines: ExampleSpan[][];
-}
-
 export interface RichTextSpan {
   text: string;
   href?: string;
   code?: boolean;
   strong?: boolean;
-}
-
-export interface HomepageRoundTrip {
-  heading: string;
-  intro: string;
-  columns: RoundTripColumn[];
 }
 
 export interface VerifyZeroUploadCallout {
@@ -103,10 +85,10 @@ export const SEO_PAGES: readonly SeoPage[] = [
     ogTitle: "Zero-upload PII sanitizer for ChatGPT, Claude, and LLMs",
     ogDescription:
       "Replace emails, SSNs, phone numbers, and custom terms with stable tokens in your browser, then rehydrate the LLM reply locally.",
-    heading: "Sanitize PII for ChatGPT and Claude without uploading a file",
-    eyebrow: "100% client-side · zero upload",
+    heading: "Sanitize PII for ChatGPT & Claude without uploading a file.",
+    eyebrow: "100% Client-Side · Zero Upload",
     lede:
-      "PII Sanitizer turns sensitive notes, PDFs, CSV tables, and Word documents into LLM-ready Markdown in this browser. Deterministic tokens keep the prompt usable, and the vault never leaves local memory.",
+      "Replace names, emails, and SSNs with stable tokens in this browser, then rehydrate the model reply locally. No account, no upload, and no remote fonts.",
     sections: [
       {
         heading: "Built for ChatGPT, Claude, and other LLM prompts",
@@ -140,7 +122,7 @@ export const SEO_PAGES: readonly SeoPage[] = [
           "The workspace accepts PDF, DOCX, CSV, TXT, and Markdown files, plus pasted text. PDF extraction uses Y-coordinate layout, and scanned PDFs raise a local warning.",
       },
     ],
-    ctaLabel: "Open the local sanitizer workspace",
+    ctaLabel: "Open Local Workspace",
     ctaHref: "/app",
   },
   {
@@ -514,10 +496,9 @@ export const GUIDE_PATHS = [
 export const SITEMAP_PATHS = [...SEO_PATHS, "/app"] as const;
 
 export const PRIMARY_NAV_LINKS: readonly SeoNavLink[] = [
-  { href: "/", label: "Home" },
   { href: "/sanitize-pdf-for-chatgpt", label: "Sanitize PDFs" },
   { href: "/redact-csv-docx-for-ai", label: "Redact CSV & DOCX" },
-  { href: "/app", label: "Workspace" },
+  { href: "/guides/redaction-vs-pseudonymization", label: "Guides" },
 ];
 
 export const GUIDE_NAV_LINKS: readonly SeoNavLink[] = [
@@ -527,73 +508,126 @@ export const GUIDE_NAV_LINKS: readonly SeoNavLink[] = [
 ];
 
 export const FOOTER_NAV_LINKS: readonly SeoNavLink[] = [
-  ...PRIMARY_NAV_LINKS,
+  { href: "/", label: "Home" },
+  { href: "/sanitize-pdf-for-chatgpt", label: "Sanitize PDFs" },
+  { href: "/redact-csv-docx-for-ai", label: "Redact CSV & DOCX" },
   ...GUIDE_NAV_LINKS,
+  { href: "/app", label: "Workspace" },
 ];
 
-export const HOMEPAGE_ROUNDTRIP: HomepageRoundTrip = {
-  heading: "Before → After → Rehydrated",
-  intro:
-    "A three-line draft stays on this device: raw PII is replaced with stable tokens, then restored locally after the model replies.",
-  columns: [
+export const HOMEPAGE_META_ITEMS = [
+  "No account or sign-up",
+  "PDF, DOCX, CSV & TXT",
+  "Airplane Mode ready",
+] as const;
+
+export interface PreviewSpan {
+  text: string;
+  entity?: "person" | "email" | "ssn";
+}
+
+export interface HomepagePreviewPanel {
+  id: "before" | "sanitized" | "rehydrated";
+  label: string;
+  lines: PreviewSpan[][];
+}
+
+export const HOMEPAGE_PREVIEW: {
+  heading: string;
+  panels: HomepagePreviewPanel[];
+  footerNote: string;
+  footerMeta: string;
+} = {
+  heading: "Local sanitizer preview",
+  panels: [
     {
-      title: "Before (Raw draft)",
+      id: "before",
+      label: "Before",
       lines: [
         [
-          { text: "Please email Jane Doe at " },
-          { text: "jane@acme.com", mark: "pii" },
-        ],
-        [
-          { text: "Her SSN on file is " },
-          { text: "999-00-1111", mark: "pii" },
-        ],
-        [
-          { text: "Call the desk at " },
-          { text: "555-010-2299", mark: "pii" },
-          { text: " if needed" },
-        ],
-      ],
-    },
-    {
-      title: "After (Sanitized Markdown)",
-      lines: [
-        [
-          { text: "Please email Jane Doe at " },
-          { text: "[EMAIL_1]", mark: "token" },
-        ],
-        [
-          { text: "Her SSN on file is " },
-          { text: "[SSN_1]", mark: "token" },
-        ],
-        [
-          { text: "Call the desk at " },
-          { text: "[PHONE_1]", mark: "token" },
-          { text: " if needed" },
-        ],
-      ],
-    },
-    {
-      title: "Rehydrated (Restored LLM reply)",
-      lines: [
-        [
-          { text: "I drafted a follow-up to " },
-          { text: "jane@acme.com", mark: "restored" },
+          { text: "Please review the intake note for " },
+          { text: "Jane Doe", entity: "person" },
           { text: "." },
         ],
         [
-          { text: "Keep SSN " },
-          { text: "999-00-1111", mark: "restored" },
-          { text: " off the shared thread." },
+          { text: "Email " },
+          { text: "jane.doe@example.com", entity: "email" },
+          { text: " with the signed form." },
         ],
         [
-          { text: "Confirm the details by calling " },
-          { text: "555-010-2299", mark: "restored" },
+          { text: "SSN on file: " },
+          { text: "123-45-6789", entity: "ssn" },
+          { text: "." },
+        ],
+      ],
+    },
+    {
+      id: "sanitized",
+      label: "Sanitized",
+      lines: [
+        [
+          { text: "Please review the intake note for " },
+          { text: "[PERSON_1]", entity: "person" },
+          { text: "." },
+        ],
+        [
+          { text: "Email " },
+          { text: "[EMAIL_1]", entity: "email" },
+          { text: " with the signed form." },
+        ],
+        [
+          { text: "SSN on file: " },
+          { text: "[SSN_1]", entity: "ssn" },
+          { text: "." },
+        ],
+      ],
+    },
+    {
+      id: "rehydrated",
+      label: "Rehydrated",
+      lines: [
+        [
+          { text: "Please review the intake note for " },
+          { text: "Jane Doe", entity: "person" },
+          { text: "." },
+        ],
+        [
+          { text: "Email " },
+          { text: "jane.doe@example.com", entity: "email" },
+          { text: " with the signed form." },
+        ],
+        [
+          { text: "SSN on file: " },
+          { text: "123-45-6789", entity: "ssn" },
           { text: "." },
         ],
       ],
     },
   ],
+  footerNote: "Consistent token map stays in RAM only",
+  footerMeta: "3 entities · 0 KB uploaded",
 };
+
+export const HOMEPAGE_TRUST_CARDS = [
+  {
+    title: "Strict zero-egress CSP",
+    detail: "connect-src 'none'",
+    body: "The /app workspace is served with a Content Security Policy that blocks outbound connections.",
+    icon: "shield",
+  },
+  {
+    title: "Isolated Web Worker vault",
+    detail: "RAM-only vault",
+    body: "Parsing and sanitization run off the UI thread. The token map stays in memory and is never written to disk.",
+    icon: "vault",
+  },
+  {
+    title: "Airplane Mode verified",
+    detail: "Works offline",
+    body: "After the first load, the workspace can keep sanitizing from a same-origin cache with the network turned off.",
+    icon: "offline",
+  },
+] as const;
 
 export const HOMEPAGE_VERIFY_ZERO_UPLOAD: VerifyZeroUploadCallout = {
   id: "verify-zero-upload",
