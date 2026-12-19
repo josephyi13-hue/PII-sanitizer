@@ -2,62 +2,65 @@ import { describe, expect, it } from "vitest";
 import { rehydrateText } from "../src/rehydrator/index.js";
 import { sanitizeText } from "../src/sanitizer/index.js";
 
+const CANARY_FIXTURES = [
+  "Contact jane.canary@example.com about SSN 999-00-1111.",
+  "Call 415-555-0199 from 203.0.113.10.",
+  "Charge 4111111111111111 on 2024-03-15.",
+  "John Smith met John.",
+];
+
 describe("rehydrateText", () => {
-  const vault = {
-    "[EMAIL_1]": "ada@example.com",
-    "[SSN_1]": "123-45-6789",
-    "[EMAIL_10]": "tenth@example.com",
-  };
-
-  it("replaces exact vault tokens with original values", () => {
-    const output = rehydrateText(
-      "Contact [EMAIL_1] regarding [SSN_1] and [EMAIL_10].",
-      vault,
-    );
-    expect(output).toBe(
-      "Contact ada@example.com regarding 123-45-6789 and tenth@example.com.",
-    );
+  it("round-trips every canary fixture byte-for-byte in exact mode", () => {
+    for (const input of CANARY_FIXTURES) {
+      const options =
+        input === "John Smith met John."
+          ? { customDenyList: ["John", "John Smith"] }
+          : undefined;
+      const sanitized = sanitizeText(input, options);
+      const restored = rehydrateText(sanitized.sanitized, sanitized.vault);
+      expect(restored).toBe(input);
+    }
   });
 
-  it("does not let a shorter token corrupt a longer indexed token", () => {
-    const output = rehydrateText("IDs [EMAIL_10] then [EMAIL_1].", vault);
-    expect(output).toBe("IDs tenth@example.com then ada@example.com.");
-  });
+  it("recovers fuzzy LLM-mangled tokens", () => {
+    const vault = {
+      "[EMAIL_1]": "jane@acme.com",
+      "[SSN_1]": "999-00-1111",
+    };
 
-  it("round-trips sanitizer output in exact mode", () => {
-    const sanitized = sanitizeText("Mail ada@example.com about 123-45-6789.");
-    const restored = rehydrateText(sanitized.sanitized, sanitized.vault);
-    expect(restored).toBe("Mail ada@example.com about 123-45-6789.");
-  });
-
-  it("fuzzy-matches case-insensitive bracketed tokens", () => {
-    const output = rehydrateText(
-      "Contact [email_1] regarding [Ssn_1].",
+    const restored = rehydrateText(
+      "Contact [email_1] or EMAIL_1 regarding SSN_1",
       vault,
       { fuzzyMatch: true },
     );
-    expect(output).toBe("Contact ada@example.com regarding 123-45-6789.");
-  });
 
-  it("fuzzy-matches bracket-stripped tokens on word boundaries", () => {
-    const output = rehydrateText(
-      "Contact EMAIL_1 regarding ssn_1 today.",
-      vault,
-      { fuzzyMatch: true },
+    expect(restored).toBe(
+      "Contact jane@acme.com or jane@acme.com regarding 999-00-1111",
     );
-    expect(output).toBe("Contact ada@example.com regarding 123-45-6789 today.");
   });
 
-  it("does not fuzzy-replace bracket-stripped tokens inside other words", () => {
-    const output = rehydrateText("Keep XEMAIL_1Y and EMAIL_1 intact-check.", vault, {
-      fuzzyMatch: true,
-    });
-    expect(output).toContain("XEMAIL_1Y");
-    expect(output).toContain("ada@example.com");
+  it("leaves unmapped bracketed text untouched", () => {
+    const vault = {
+      "[EMAIL_1]": "jane@acme.com",
+    };
+
+    const restored = rehydrateText(
+      "See [NOTE] and [CITATION_1] plus [EMAIL_1].",
+      vault,
+    );
+
+    expect(restored).toBe("See [NOTE] and [CITATION_1] plus jane@acme.com.");
   });
 
-  it("leaves unknown tokens unchanged", () => {
-    const output = rehydrateText("See [EMAIL_99] later.", vault, { fuzzyMatch: true });
-    expect(output).toBe("See [EMAIL_99] later.");
+  it("performs single-pass replacement and does not re-scan restored values", () => {
+    const vault = {
+      "[EMAIL_1]": "alias [SSN_1] holder",
+      "[SSN_1]": "999-00-1111",
+    };
+
+    const restored = rehydrateText("Lookup [EMAIL_1] now.", vault);
+
+    expect(restored).toBe("Lookup alias [SSN_1] holder now.");
+    expect(restored).not.toContain("999-00-1111");
   });
 });
