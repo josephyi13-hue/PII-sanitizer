@@ -11,9 +11,17 @@ import {
   type FormEvent,
 } from "react";
 import { ACCEPTED_FILE_TYPES, sourceKindFromFileName } from "./lib/files.js";
+import {
+  getSampleById,
+  parseSampleQuery,
+  processSampleWithClient,
+  sessionOptionsForSample,
+  WORKSPACE_SAMPLES,
+  type SampleId,
+} from "./lib/samples.js";
 import { SanitizerWorkerClient } from "./lib/workerClient.js";
 import { OfflinePanel } from "./OfflinePanel.js";
-import type { SanitizedPayload, SessionOptions } from "./worker/protocol.js";
+import type { SanitizedPayload, SessionOptions, WorkerResponse } from "./worker/protocol.js";
 
 const CATEGORY_LABELS: Record<EntityCategory, string> = {
   EMAIL: "Email",
@@ -64,6 +72,8 @@ async function copyText(value: string): Promise<boolean> {
 export function App() {
   const clientRef = useRef<SanitizerWorkerClient | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const autoSampleStarted = useRef(false);
+  const [workerReady, setWorkerReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -86,9 +96,11 @@ export function App() {
   useEffect(() => {
     const client = new SanitizerWorkerClient();
     clientRef.current = client;
+    setWorkerReady(true);
     return () => {
       client.dispose();
       clientRef.current = null;
+      setWorkerReady(false);
     };
   }, []);
 
@@ -153,6 +165,45 @@ export function App() {
     },
     [handleWorkerResponse, runWorker, sessionOptions],
   );
+
+  const loadSample = useCallback(
+    async (sampleId: SampleId) => {
+      const sample = getSampleById(sampleId);
+      const options = sessionOptionsForSample(sample);
+
+      setEnabled(allEnabled());
+      setCustomDenyList([...sample.customDenyList]);
+      setScrubColumns([]);
+      setDenyDraft("");
+      setPasteText(sample.kind === "prompt" ? sample.text : "");
+      setResult(null);
+      setLlmOutput("");
+      setRehydrated("");
+      setCopyNotice(null);
+
+      await runWorker(async (client) => {
+        const response = await processSampleWithClient<WorkerResponse>(
+          client,
+          sample,
+          options,
+        );
+        handleWorkerResponse(response);
+      });
+    },
+    [handleWorkerResponse, runWorker],
+  );
+
+  useEffect(() => {
+    if (!workerReady || autoSampleStarted.current) {
+      return;
+    }
+    const sampleId = parseSampleQuery(window.location.search);
+    if (!sampleId) {
+      return;
+    }
+    autoSampleStarted.current = true;
+    void loadSample(sampleId);
+  }, [loadSample, workerReady]);
 
   const processPaste = useCallback(async () => {
     const text = pasteText.trim();
@@ -296,6 +347,26 @@ export function App() {
       </header>
 
       <OfflinePanel />
+
+      <section className="panel samples">
+        <h2>Try a synthetic sample</h2>
+        <p className="muted">
+          These fixtures are generated in this browser. Clicking a sample makes no
+          network requests and still runs through the local Web Worker.
+        </p>
+        <div className="row sample-actions">
+          {WORKSPACE_SAMPLES.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => void loadSample(sample.id)}
+              disabled={busy}
+            >
+              {sample.label}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="panel ingest">
         <div
