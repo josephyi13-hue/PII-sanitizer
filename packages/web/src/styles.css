@@ -94,6 +94,16 @@ textarea {
   background: #e7f4f1;
 }
 
+.samples {
+  background:
+    linear-gradient(180deg, rgba(15, 110, 98, 0.08), transparent 48%),
+    var(--panel);
+}
+
+.sample-actions button {
+  min-width: 11.5rem;
+}
+
 .stack {
   display: grid;
   gap: 8px;
@@ -244,5 +254,9 @@ button.danger {
   .workspace {
     width: min(100% - 20px, 1080px);
     padding-top: 20px;
+  }
+
+  .sample-actions button {
+    width: 100%;
   }
 }
